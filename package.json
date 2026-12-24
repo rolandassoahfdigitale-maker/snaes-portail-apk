@@ -1,0 +1,21 @@
+{
+  "name": "snaes-portail-national",
+  "version": "22.0.0",
+  "description": "Portail National Officiel du SNAES (Cameroun) — Inscriptions, Recensement Déc. 2026 - Jan. 2027 & Cartes 300 DPI",
+  "private": true,
+  "scripts": {
+    "prepare-android": "npx cap add android && node scripts/configure_android.js && npx cap sync android",
+    "sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.2",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
