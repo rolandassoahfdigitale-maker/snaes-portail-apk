@@ -2,12 +2,19 @@
   "appId": "cm.snaes.portail",
   "appName": "SNAES Portail",
   "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
   "android": {
-    "allowMixedContent": false,
+    "allowMixedContent": true,
     "captureInput": true,
     "webContentsDebuggingEnabled": false
   },
   "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
     "SplashScreen": {
       "launchShowDuration": 1600,
       "launchAutoHide": true,
