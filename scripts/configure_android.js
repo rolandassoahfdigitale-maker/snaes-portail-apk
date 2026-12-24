@@ -18,39 +18,11 @@ function copyRecursive(src, dest) {
   }
 }
 
-// 1. Nettoyer les icônes Capacitor par défaut et copier le logo officiel SNAES
-const conflictingPaths = [
-  path.join(resDir, 'mipmap-anydpi-v26'),
-  path.join(resDir, 'drawable', 'ic_launcher_foreground.xml'),
-  path.join(resDir, 'drawable-v24', 'ic_launcher_foreground.xml'),
-  path.join(resDir, 'drawable', 'ic_launcher_background.xml'),
-  path.join(resDir, 'drawable-v24', 'ic_launcher_background.xml'),
-];
-for (const p of conflictingPaths) {
-  if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true });
-}
+// 1. Copy official SNAES launcher icons & splash screen
 copyRecursive(srcAssets, resDir);
+console.log('[SNAES APK] Official icons & splash screen copied to android/app/src/main/res');
 
-const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
-fs.mkdirSync(anydpiDir, { recursive: true });
-const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-</adaptive-icon>
-`;
-fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
-fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
-
-const valuesDir = path.join(resDir, 'values');
-fs.mkdirSync(valuesDir, { recursive: true });
-fs.writeFileSync(
-  path.join(valuesDir, 'ic_launcher_background.xml'),
-  `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B1D45</color>\n</resources>\n`,
-  'utf8'
-);
-
-// 2. Permissions AndroidManifest.xml (Internet, Caméra, Galerie/Photos + réseau Release)
+// 2. Patch AndroidManifest.xml with Camera, Gallery, Internet, Network State
 let manifest = fs.readFileSync(manifestPath, 'utf8');
 const perms = [
   '<uses-permission android:name="android.permission.INTERNET" />',
@@ -62,17 +34,18 @@ const perms = [
   '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />'
 ];
 for (const p of perms) {
-  if (!manifest.includes(p)) manifest = manifest.replace('<application', `    ${p}\n    <application`);
-}
-if (!manifest.includes('android:usesCleartextTraffic')) {
-  manifest = manifest.replace('<application', '<application\n        android:usesCleartextTraffic="true"');
+  if (!manifest.includes(p)) {
+    manifest = manifest.replace('<application', `    ${p}\n    <application`);
+  }
 }
 fs.writeFileSync(manifestPath, manifest, 'utf8');
+console.log('[SNAES APK] AndroidManifest.xml patched (CAMERA + MEDIA + INTERNET)');
 
-// 3. MainActivity.java PROPRE : conserve BridgeWebChromeClient natif (Caméra + Importer + QR)
+// 3. Patch MainActivity.java WITHOUT overriding Capacitor's BridgeWebChromeClient
+// (Preserves native file picker, camera capture, and getUserMedia webcam permissions!)
 const mainActivityPath = path.join(mainDir, 'java', 'cm', 'snaes', 'portail', 'MainActivity.java');
 if (fs.existsSync(mainActivityPath)) {
-  fs.writeFileSync(mainActivityPath, `package cm.snaes.portail;
+  const customMainActivity = `package cm.snaes.portail;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -82,14 +55,28 @@ import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final int REQ_CAMERA = 1001;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 1001);
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
         }
     }
 }
-`, 'utf8');
+`;
+  fs.writeFileSync(mainActivityPath, customMainActivity, 'utf8');
+  console.log('[SNAES APK] MainActivity.java patched safely (BridgeWebChromeClient preserved)');
 }
-console.log('[SNAES APK] Configuration complete (Camera/Import + Online Release enabled).');
+
+// 4. Set ic_launcher_background color to SNAES Navy (#0b1d45)
+const valuesDir = path.join(resDir, 'values');
+fs.mkdirSync(valuesDir, { recursive: true });
+const bgXml = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0B1D45</color>
+</resources>
+`;
+fs.writeFileSync(path.join(valuesDir, 'ic_launcher_background.xml'), bgXml, 'utf8');
+console.log('[SNAES APK] Configuration complete (Cloudflare Live Sync + Offline Fallback).');
