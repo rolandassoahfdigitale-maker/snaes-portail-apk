@@ -16886,100 +16886,7 @@ window.SNAES.ASSETS_B64 = {"logoTop": "data:image/png;base64,iVBORw0KGgoAAAANSUh
       idoc.write(
         '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Fiche SNAES A4</title>' +
         '<style>@page{size:A4 portrait;margin:0;}html,body{margin:0;padding:0;width:210mm;height:297mm;background:#fff;overflow:hidden;}img{display:block;width:210mm;height:297mm;object-fit:contain;}</style>' +
-        '</head><body><img id="pImg" src="' + dataUrl + '" />
-<script id="snaes-capacitor-apk-bridge">
-(function(){
-  if (typeof window === 'undefined') return;
-  const isNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-  if (!isNative) return;
-
-  // 1. Style Android StatusBar to SNAES Navy
-  try {
-    const sb = window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
-    if (sb) {
-      sb.setBackgroundColor({ color: '#0b1d45' }).catch(()=>{});
-      sb.setStyle({ style: 'DARK' }).catch(()=>{});
-    }
-  } catch (e) {}
-
-  // 2. Native PDF/PNG Download & Share Bridge for Android WebView (handles blob: and data: links)
-  async function blobUrlToBase64(url) {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const str = String(reader.result || '');
-        const idx = str.indexOf(',');
-        resolve(idx >= 0 ? str.slice(idx + 1) : str);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  }
-
-  async function saveAndShareNative(href, filename) {
-    const Plugins = window.Capacitor && window.Capacitor.Plugins;
-    if (!Plugins || !Plugins.Filesystem) return false;
-    try {
-      let b64 = '';
-      if (href.startsWith('data:')) {
-        const idx = href.indexOf(',');
-        b64 = idx >= 0 ? href.slice(idx + 1) : href;
-      } else if (href.startsWith('blob:')) {
-        b64 = await blobUrlToBase64(href);
-      } else {
-        return false;
-      }
-      const safeName = (filename || ('SNAES_Document_' + Date.now() + '.pdf')).replace(/[^a-zA-Z0-9._-]/g, '_');
-      const writeRes = await Plugins.Filesystem.writeFile({
-        path: safeName,
-        data: b64,
-        directory: 'CACHE'
-      });
-      // Also attempt saving a copy in Documents for easy access
-      try {
-        await Plugins.Filesystem.writeFile({
-          path: 'SNAES/' + safeName,
-          data: b64,
-          directory: 'DOCUMENTS',
-          recursive: true
-        });
-      } catch (_) {}
-      if (Plugins.Share && writeRes && writeRes.uri) {
-        await Plugins.Share.share({
-          title: safeName,
-          text: 'Document officiel SNAES (' + safeName + ')',
-          url: writeRes.uri,
-          dialogTitle: 'Enregistrer ou partager le document SNAES'
-        });
-      } else {
-        alert('Document enregistré dans Documents/SNAES/' + safeName);
-      }
-      return true;
-    } catch (err) {
-      console.warn('[SNAES APK Bridge] Native save fallback:', err);
-      return false;
-    }
-  }
-
-  // Intercept HTMLAnchorElement.prototype.click for programmatic downloads
-  const origAnchorClick = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function() {
-    try {
-      const href = this.getAttribute('href') || this.href || '';
-      const dl = this.getAttribute('download');
-      if (dl && (href.startsWith('blob:') || href.startsWith('data:'))) {
-        saveAndShareNative(href, dl);
-        return;
-      }
-    } catch (e) {}
-    return origAnchorClick.apply(this, arguments);
-  };
-})();
-</script>
-
-</body></html>'
+        '</head><body><img id="pImg" src="' + dataUrl + '" /></body></html>'
       );
       idoc.close();
 
@@ -29451,5 +29358,95 @@ window.SNAES.ASSETS_B64 = {"logoTop": "data:image/png;base64,iVBORw0KGgoAAAANSUh
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+
+<script id="snaes-capacitor-apk-bridge">
+(function(){
+  if (typeof window === 'undefined') return;
+  const isNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  if (!isNative) return;
+
+  try {
+    const sb = window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
+    if (sb) {
+      sb.setOverlaysWebView({ overlay: false }).catch(()=>{});
+      sb.setBackgroundColor({ color: '#0b1d45' }).catch(()=>{});
+      sb.setStyle({ style: 'DARK' }).catch(()=>{});
+    }
+  } catch (e) {}
+
+  async function blobUrlToBase64(url) {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const str = String(reader.result || '');
+        const idx = str.indexOf(',');
+        resolve(idx >= 0 ? str.slice(idx + 1) : str);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function saveAndShareNative(href, filename) {
+    const Plugins = window.Capacitor && window.Capacitor.Plugins;
+    if (!Plugins || !Plugins.Filesystem) return false;
+    try {
+      let b64 = '';
+      if (href.startsWith('data:')) {
+        const idx = href.indexOf(',');
+        b64 = idx >= 0 ? href.slice(idx + 1) : href;
+      } else if (href.startsWith('blob:')) {
+        b64 = await blobUrlToBase64(href);
+      } else {
+        return false;
+      }
+      const safeName = (filename || ('SNAES_Document_' + Date.now() + '.pdf')).replace(/[^a-zA-Z0-9._-]/g, '_');
+      const writeRes = await Plugins.Filesystem.writeFile({
+        path: safeName,
+        data: b64,
+        directory: 'CACHE'
+      });
+      try {
+        await Plugins.Filesystem.writeFile({
+          path: 'SNAES/' + safeName,
+          data: b64,
+          directory: 'DOCUMENTS',
+          recursive: true
+        });
+      } catch (_) {}
+      if (Plugins.Share && writeRes && writeRes.uri) {
+        await Plugins.Share.share({
+          title: safeName,
+          text: 'Document officiel SNAES (' + safeName + ')',
+          url: writeRes.uri,
+          dialogTitle: 'Enregistrer ou partager le document SNAES'
+        });
+      } else {
+        alert('Document enregistré dans Documents/SNAES/' + safeName);
+      }
+      return true;
+    } catch (err) {
+      console.warn('[SNAES APK Bridge] Native save fallback:', err);
+      return false;
+    }
+  }
+
+  const origAnchorClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function() {
+    try {
+      const href = this.getAttribute('href') || this.href || '';
+      const dl = this.getAttribute('download');
+      if (dl && (href.startsWith('blob:') || href.startsWith('data:'))) {
+        saveAndShareNative(href, dl);
+        return;
+      }
+    } catch (e) {}
+    return origAnchorClick.apply(this, arguments);
+  };
+})();
+</script>
+
 </body>
 </html>
