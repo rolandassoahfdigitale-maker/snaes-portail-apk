@@ -3,11 +3,21 @@
   "appName": "SNAES Portail",
   "webDir": "www",
   "server": {
-    "androidScheme": "https",
-    "cleartext": true
+    "url": "https://snaes-portail-national.roland-assoah-fdigitale.workers.dev",
+    "cleartext": false,
+    "errorPath": "index.html",
+    "allowNavigation": [
+      "snaes-portail-national.roland-assoah-fdigitale.workers.dev",
+      "*.roland-assoah-fdigitale.workers.dev",
+      "miniurl.be",
+      "script.google.com",
+      "script.googleusercontent.com",
+      "drive.google.com",
+      "lh3.googleusercontent.com"
+    ]
   },
   "android": {
-    "allowMixedContent": true,
+    "allowMixedContent": false,
     "captureInput": true,
     "webContentsDebuggingEnabled": false
   },
@@ -16,7 +26,7 @@
       "enabled": true
     },
     "SplashScreen": {
-      "launchShowDuration": 1600,
+      "launchShowDuration": 1400,
       "launchAutoHide": true,
       "backgroundColor": "#0b1d45",
       "androidSplashResourceName": "splash",
